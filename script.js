@@ -1,23 +1,34 @@
 "use strict";
 const film = document.querySelector("#ambient");
-const replay = document.querySelector("#replay");
-function playFilm() {
-  film.currentTime = 0;
-  film.play().catch(() => {
-    film.classList.remove("visible");
-  });
+const playback = document.querySelector("#playback");
+const playbackIcon = playback.querySelector("path");
+const playIcon = playbackIcon.getAttribute("d");
+const pauseIcon = "M5 4H10V20H5Z M14 4H19V20H14Z";
+function updatePlayback() {
+  const playing = !film.paused && !film.ended;
+  playback.setAttribute("aria-label", playing ? "Pause simulation" : "Play simulation");
+  playbackIcon.setAttribute("d", playing ? pauseIcon : playIcon);
 }
-film.addEventListener("playing", () => {
-  film.classList.add("visible");
-  replay.setAttribute("aria-label", "Replay simulation");
+function playFilm() {
+  if (film.ended) film.currentTime = 0;
+  film.play().catch(updatePlayback);
+}
+film.addEventListener("play", updatePlayback);
+film.addEventListener("playing", () => film.classList.add("visible"));
+film.addEventListener("pause", updatePlayback);
+film.addEventListener("ended", () => {
+  film.classList.remove("visible");
+  updatePlayback();
 });
-film.addEventListener("ended", () => film.classList.remove("visible"));
 film.addEventListener("error", () => {
   film.classList.remove("visible");
-  replay.hidden = true;
+  playback.hidden = true;
 });
-replay.hidden = false;
-replay.addEventListener("click", playFilm);
+playback.hidden = false;
+playback.addEventListener("click", () => {
+  if (film.paused || film.ended) playFilm();
+  else film.pause();
+});
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) playFilm();
 
 const views = document.querySelectorAll("[data-view]");
